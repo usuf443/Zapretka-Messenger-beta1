@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <title>Zapretgram</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Экран входа (как в Telegram Desktop) -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <img src="icon.jpg" alt="Zapretgram" style="width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 0 20px rgba(255, 23, 68, 0.4);">
+            </div>
+            <h1>Zapretgram</h1>
+            <p class="auth-subtitle">Добро пожаловать в Zapretgram — демо приложение.<br>Введите имя для входа или регистрации.</p>
+            <div class="auth-input-group">
+                <input type="text" id="username" placeholder="Имя (Саня, Маша...)" autocomplete="off">
+            </div>
+            <div class="auth-input-group">
+                <input type="password" id="password" placeholder="Пароль (1234)" autocomplete="off">
+            </div>
+            <button class="auth-next-btn" onclick="startApp()">Войти →</button>
+            <button class="auth-next-btn" style="margin-top:10px;background:linear-gradient(45deg,#ff5252,#ff1744);" onclick="showCallModal('Тестовый звонок')">📞 Тестовый звонок</button>
+            <p class="auth-footer">🔥 Zapretka demo</p>
+            <div class="auth-hint">
+              <strong>Тестовые пользователи:</strong><br>
+              Саня, Маша, Тимур, Александр, Иван<br>
+              <strong>Пароль для всех: 1234</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основное приложение -->
+    <div id="main-app" class="main-app">
+        <!-- Боковая панель -->
+        <aside class="sidebar">
+            <div style="display: flex; gap: 5px; margin-bottom: 10px; align-items: center;">
+                <button class="burger-btn" onclick="openAppMenu()" style="background: linear-gradient(45deg, #2AABEE, #1e9ed1); font-size: 20px;">☰</button>
+            </div>
+            <!-- Профиль -->
+            <div class="profile-card" onclick="openProfileModal()">
+                <img src="https://i.pravatar.cc/40?u=me" alt="avatar" class="profile-avatar" id="my-avatar">
+                <div class="profile-info">
+                    <span class="profile-name" id="my-name">Loading...</span>
+                    <span class="profile-status">● Online</span>
+                </div>
+                <button class="profile-edit-btn" onclick="event.stopPropagation(); openProfileModal()">✎</button>
+            </div>
+
+            <!-- Поиск -->
+            <div class="search-box">
+                <input type="text" placeholder="Поиск" id="search-input">
+                <span class="search-icon">🔍</span>
+            </div>
+
+            <!-- Секции (архив, избранное) -->
+            <div class="sidebar-sections">
+                <div class="section-item" onclick="toggleArchivedSection()"><span>�</span> Архив</div>
+                <div class="section-item"><span>⭐</span> Избранное</div>
+            </div>
+
+            <!-- Список чатов -->
+            <div class="chats-list" id="contacts-list">
+                <!-- Динамически из JS -->
+            </div>
+            
+            <!-- Архив -->
+            <div class="archived-section">
+                <h3 class="archived-title">Архив</h3>
+                <div id="archived-list" class="archived-list"></div>
+            </div>
+        </aside>
+
+        <!-- Основная область чата -->
+        <main class="chat-main">
+            <!-- Шапка чата -->
+            <div class="chat-header">
+                <div class="chat-header-left">
+                    <img src="" alt="" class="chat-avatar" id="current-chat-avatar">
+                    <div>
+                        <h2 id="current-chat-title">Zapret Bot</h2>
+                        <div class="chat-subtitle" id="current-chat-subtitle"></div>
+                        <small class="chat-status">online</small>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <button onclick="searchInChat()">🔍</button>
+                    <button onclick="startCall()">📞</button>
+                    <button onclick="startVideoCall()">📹</button>
+                    <button id="archive-btn" onclick="toggleArchiveCurrentChat()" title="Архивировать/Восстановить чат">🗄️</button>
+                </div>
+            </div>
+
+            <!-- Сообщения -->
+            <div class="messages-area" id="chat-box"></div>
+
+            <!-- Кнопка быстрого перехода вниз (появляется при прокрутке вверх) -->
+            <button id="scroll-down-btn" class="scroll-down" onclick="scrollToBottom()" title="Перейти к последним сообщениям">↓</button>
+
+            <!-- Панель эмодзи -->
+            <div class="emoji-panel" id="emoji-shelf"></div>
+
+            <!-- Ввод сообщения -->
+            <div class="message-input-area">
+                <button class="attach-btn" onclick="document.getElementById('file-in').click()">📎</button>
+                <button id="voice-btn" class="voice-btn" onclick="toggleRecording()" title="Нажмите, чтобы записать голосовое">🎙️</button>
+                <input type="file" id="file-in" hidden onchange="sendFile(this)">
+                <input type="text" id="msg-input" placeholder="Написать сообщение..." onkeyup="checkEnter(event)">
+                <button class="send-btn" onclick="doSend()">➤</button>
+            </div>
+        </main>
+        <!-- Правая панель: Эмодзи / Стикеры / GIF -->
+        <aside class="right-panel">
+            <div class="right-header">
+                <div class="right-tabs">
+                    <button class="right-tab active" onclick="switchRightTab('emoji')">Эмодзи</button>
+                    <button class="right-tab" onclick="switchRightTab('stickers')">Стикеры</button>
+                    <button class="right-tab" onclick="switchRightTab('gif')">GIF</button>
+                </div>
+                <input class="right-search" placeholder="Поиск" id="right-search" onkeyup="filterStickers()">
+            </div>
+            <div class="sticker-grid" id="sticker-grid"></div>
+        </aside>
+    </div>
+
+    <!-- Модальное окно меню приложения -->
+    <div id="app-menu-modal" class="modal">
+        <div class="modal-content app-menu-content">
+            <h2>⚙️ Меню Приложения</h2>
+            <div class="app-menu-items">
+                <div class="app-menu-item" onclick="handleMenuAction('settings')">
+                    <span class="menu-icon">⚙️</span>
+                    <div>
+                        <div class="menu-title">Настройки</div>
+                        <div class="menu-desc">Параметры приложения</div>
+                    </div>
+                </div>
+                <div class="app-menu-item" onclick="handleMenuAction('theme')">
+                    <span class="menu-icon">🎨</span>
+                    <div>
+                        <div class="menu-title">Оформление</div>
+                        <div class="menu-desc">Выбрать тему</div>
+                    </div>
+                </div>
+                <div class="app-menu-item" onclick="handleMenuAction('notifications')">
+                    <span class="menu-icon">🔔</span>
+                    <div>
+                        <div class="menu-title">Уведомления</div>
+                        <div class="menu-desc">Управление звуками</div>
+                    </div>
+                </div>
+                <div class="app-menu-item" onclick="handleMenuAction('privacy')">
+                    <span class="menu-icon">🔒</span>
+                    <div>
+                        <div class="menu-title">Приватность</div>
+                        <div class="menu-desc">Конфиденциальность</div>
+                    </div>
+                </div>
+                <div class="app-menu-item" onclick="handleMenuAction('about')">
+                    <span class="menu-icon">ℹ️</span>
+                    <div>
+                        <div class="menu-title">О приложении</div>
+                        <div class="menu-desc">Версия 1.0.0</div>
+                    </div>
+                </div>
+                <div class="app-menu-item" onclick="handleMenuAction('export')">
+                    <span class="menu-icon">📥</span>
+                    <div>
+                        <div class="menu-title">Экспортировать</div>
+                        <div class="menu-desc">Сохранить данные</div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeModal('app-menu-modal')" class="app-menu-close">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Контекстное меню (правая кнопка мыши) -->
+    <div id="context-menu" class="context-menu">
+        <div class="context-menu-item" onclick="handleContextMenu('archive')">
+            <span class="context-icon">🗂️</span>
+            <span>Архивировать</span>
+        </div>
+        <div class="context-menu-item" onclick="handleContextMenu('unmute')">
+            <span class="context-icon">🔓</span>
+            <span>Открепить</span>
+        </div>
+        <div class="context-menu-item" onclick="handleContextMenu('silent')">
+            <span class="context-icon">🔇</span>
+            <span>Выключить уведомления</span>
+        </div>
+        <div class="context-menu-item" onclick="handleContextMenu('mark-read')">
+            <span class="context-icon">✅</span>
+            <span>Пометить как непрочитанн</span>
+        </div>
+        <div class="context-menu-item" onclick="handleContextMenu('add-folder')">
+            <span class="context-icon">📁</span>
+            <span>Добавить в папку</span>
+        </div>
+        <div class="context-menu-item" onclick="handleContextMenu('clear-history')">
+            <span class="context-icon">🧹</span>
+            <span>Очистить историю</span>
+        </div>
+        <div class="context-menu-separator"></div>
+        <div class="context-menu-item delete-item" onclick="handleContextMenu('delete')">
+            <span class="context-icon">🗑️</span>
+            <span>Удалить чат</span>
+        </div>
+    </div>
+
+    <!-- Модальное окно профиля -->
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <h2>Профиль</h2>
+            <div class="profile-edit">
+                <img src="" alt="avatar" id="modal-avatar">
+                <button onclick="document.getElementById('avatar-input-modal').click()">Сменить аватар</button>
+                <input type="file" id="avatar-input-modal" hidden onchange="updateAvatarFromModal(event)">
+            </div>
+            <div class="profile-fields">
+                <input type="text" id="profile-name-input" placeholder="Имя">
+                <input type="text" id="profile-nickname" placeholder="Псевдоним">
+                <input type="text" id="profile-birthplace" placeholder="Место рождения">
+                <input type="text" id="profile-birthyear" placeholder="Год рождения">
+                <textarea id="profile-bio" placeholder="О себе" rows="3"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button onclick="saveProfile()">Сохранить</button>
+                <button onclick="logout()" style="background: linear-gradient(45deg, #ff6b6b, #ee5a6f); color: white; flex: 1;">Выход</button>
+                <button onclick="closeModal('profile-modal')">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модал звонка -->
+    <div id="call-modal" class="modal">
+        <div class="modal-content call-modal-content">
+            <h3 id="call-title">Звонок</h3>
+            <div id="call-status">Инициализация...</div>
+            <div class="call-actions">
+                <button onclick="acceptCall()">Принять</button>
+                <button onclick="hangupCall()">Завершить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно управления ботами -->
+    <div id="bots-management-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2>🤖 Управление ботами</h2>
+                <button onclick="closeModal('bots-management-modal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">✕</button>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <h3 style="margin-top: 0; color: #2AABEE;">Активные боты:</h3>
+                <div id="bots-list" style="max-height: 250px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; padding: 10px;">
+                    <!-- Динамически заполняется -->
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="bot-name-input" placeholder="Название нового бота" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+                <button onclick="addNewBot()" style="padding: 8px 16px; background: linear-gradient(45deg, #2AABEE, #1e9ed1); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Добавить</button>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button onclick="removeDuplicates()" style="flex: 1; padding: 10px; background: linear-gradient(45deg, #ffa500, #ff8c00); color: white; border: none; border-radius: 6px; cursor: pointer;">🔄 Удалить дубликаты</button>
+                <button onclick="closeModal('bots-management-modal')" style="flex: 1; padding: 10px; background: #ccc; border: none; border-radius: 6px; cursor: pointer;">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрипты -->
+    <script src="data.js"></script>
+    <script src="auth.js"></script>
+    <script src="script.js"></script>
+    
+    <!-- Отключение зума -->
+    <script>
+        // Блокировка Ctrl + Wheel (зум колесиком)
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Блокировка Ctrl +, Ctrl -, Ctrl 0
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && (e.key === '+' || e.key === '-' || e.key === '0' || e.key === '=')) {
+                e.preventDefault();
+            }
+        });
+        
+        // Блокировка зума на мобильных (двойной тап)
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Сброс zoom в 100%
+        document.addEventListener('DOMContentLoaded', () => {
+            document.documentElement.style.zoom = '100%';
+        });
+        
+        // Следим за изменением zoom и возвращаем в норму
+        setInterval(() => {
+            if (document.documentElement.style.zoom !== '100%') {
+                document.documentElement.style.zoom = '100%';
+            }
+        }, 100);
+    </script>
+</body>
+</html>

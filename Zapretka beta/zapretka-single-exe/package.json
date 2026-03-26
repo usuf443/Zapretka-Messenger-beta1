@@ -1,0 +1,24 @@
+{
+  "name": "zapretka-single-exe",
+  "version": "1.0.0",
+  "description": "A standalone executable version of the Zapretka messaging application.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "build": "pkg . --targets node14-linux-x64,node14-macos-x64,node14-win-x64"
+  },
+  "bin": "src/main.js",
+  "dependencies": {
+    "pkg": "^5.8.0"
+  },
+  "pkg": {
+    "targets": [
+      "node14-linux-x64",
+      "node14-macos-x64",
+      "node14-win-x64"
+    ],
+    "output": "zapretka-single-exe"
+  },
+  "author": "Your Name",
+  "license": "MIT"
+}
